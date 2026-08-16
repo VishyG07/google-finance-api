@@ -1,0 +1,284 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Google Finance API Dashboard</title>
+  <meta name="description" content="Explore real-time quotes, key metrics, charts, and news via the unofficial Google Finance API">
+  
+  <!-- Modern Google Fonts -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=Outfit:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  
+  <!-- Stylesheet -->
+  <link rel="stylesheet" href="style.css">
+  
+  <!-- Chart.js CDN for beautiful interactive charts -->
+  <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+</head>
+<body>
+  
+  <!-- Subtle Glowing background shapes for glassmorphism backdrop -->
+  <div class="radial-glow glow-1"></div>
+  <div class="radial-glow glow-2"></div>
+  
+  <div class="container">
+    
+    <!-- Header -->
+    <header class="main-header">
+      <div class="logo">
+        <span class="logo-icon">📈</span>
+        <h1>Google Finance <span>API</span></h1>
+      </div>
+      <div class="status-indicator">
+        <span class="status-dot"></span>
+        <span class="status-text">API Online</span>
+      </div>
+    </header>
+
+    <!-- Search Section -->
+    <section class="search-section">
+      <div class="search-card">
+        <h2>Retrieve Market Data</h2>
+        <p class="subtitle">Enter any stock symbol and exchange format (e.g. <code>TICKER:EXCHANGE</code>) to scrape real-time financials, historical charts, and news articles.</p>
+        
+        <form id="search-form" class="search-form">
+          <div class="input-wrapper">
+            <span class="search-icon">🔍</span>
+            <input type="text" id="ticker-input" placeholder="e.g. GOOG:NASDAQ, AAPL:NASDAQ, INFY:NSE" required autocomplete="off">
+            <button type="submit" class="btn-primary">Fetch Quote</button>
+          </div>
+        </form>
+        
+        <div class="chips-container">
+          <span class="chips-label">Popular Symbols:</span>
+          <button class="chip" data-symbol="GOOG:NASDAQ">GOOG (NASDAQ)</button>
+          <button class="chip" data-symbol="AAPL:NASDAQ">AAPL (NASDAQ)</button>
+          <button class="chip" data-symbol="TSLA:NASDAQ">TSLA (NASDAQ)</button>
+          <button class="chip" data-symbol="NVDA:NASDAQ">NVDA (NASDAQ)</button>
+          <button class="chip" data-symbol="INFY:NSE">INFY (NSE)</button>
+          <button class="chip" data-symbol="BTC-USD">BTC (USD)</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- Loading Spinner -->
+    <div id="loading-spinner" class="loading-container hidden">
+      <div class="spinner"></div>
+      <p>Scraping Google Finance datasets... Please wait</p>
+    </div>
+
+    <!-- Error Message -->
+    <div id="error-card" class="error-card hidden">
+      <span class="error-icon">⚠️</span>
+      <div class="error-content">
+        <h3>Unable to Retrieve Data</h3>
+        <p id="error-message">Check the ticker symbol format and try again.</p>
+      </div>
+    </div>
+
+    <!-- Main Dashboard (Hidden initially) -->
+    <main id="dashboard" class="dashboard-grid hidden">
+      
+      <!-- Top Overview Card -->
+      <section class="dashboard-card col-span-3 quote-overview-card">
+        <div class="overview-header">
+          <div>
+            <span id="stock-exchange" class="badge-exchange">NASDAQ</span>
+            <h2 id="stock-name">Alphabet Inc Class C</h2>
+            <div class="symbol-subtitle">
+              <span id="stock-symbol" class="badge-symbol">GOOG</span>
+              <span id="stock-currency" class="currency-tag">USD</span>
+            </div>
+          </div>
+          <div class="price-container">
+            <div id="stock-price" class="stock-price">$356.65</div>
+            <div id="price-change-pill" class="price-change-pill positive">
+              <span id="price-change-arrow">▲</span>
+              <span id="price-change-val">+22.97 (+6.88%)</span>
+            </div>
+          </div>
+        </div>
+        
+        <!-- After Hours Details (Conditional) -->
+        <div id="after-hours-container" class="after-hours-box hidden">
+          <div class="ah-label">
+            <span class="moon-icon">🌙</span> After Hours Trading
+          </div>
+          <div class="ah-details">
+            <span id="ah-price" class="ah-price">$354.25</span>
+            <span id="ah-change" class="ah-change negative">-2.40 (-0.67%)</span>
+          </div>
+        </div>
+      </section>
+
+      <!-- Historical Chart -->
+      <section class="dashboard-card col-span-2 chart-card">
+        <div class="card-header">
+          <h3>Market History (Daily)</h3>
+          <span class="badge-period">1 Month</span>
+        </div>
+        <div class="chart-wrapper">
+          <canvas id="historicalChart"></canvas>
+        </div>
+      </section>
+
+      <!-- Profile & Summary -->
+      <section class="dashboard-card profile-card">
+        <div class="card-header">
+          <h3>Company Profile</h3>
+        </div>
+        <div class="profile-scroll">
+          <p id="profile-desc" class="profile-desc">Alphabet Inc. is a global tech conglomerate holding company headquartered in Mountain View, California...</p>
+          <div class="profile-info-grid">
+            <div class="profile-info-item">
+              <span class="info-label">CEO</span>
+              <span id="profile-ceo" class="info-value">-</span>
+            </div>
+            <div class="profile-info-item">
+              <span class="info-label">Industry</span>
+              <span id="profile-industry" class="info-value">-</span>
+            </div>
+            <div class="profile-info-item">
+              <span class="info-label">Employees</span>
+              <span id="profile-employees" class="info-value">-</span>
+            </div>
+            <div class="profile-info-item">
+              <span class="info-label">HQ</span>
+              <span id="profile-hq" class="info-value">-</span>
+            </div>
+            <div class="profile-info-item">
+              <span class="info-label">Website</span>
+              <a id="profile-web" class="info-value link-primary" href="#" target="_blank">-</a>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- Key Statistics -->
+      <section class="dashboard-card col-span-3 stats-card">
+        <div class="card-header">
+          <h3>Key Market Statistics</h3>
+        </div>
+        <div class="stats-grid">
+          <div class="stat-item">
+            <div class="stat-label">Open</div>
+            <div id="stat-open" class="stat-value">-</div>
+          </div>
+          <div class="stat-item">
+            <div class="stat-label">Day High</div>
+            <div id="stat-high" class="stat-value">-</div>
+          </div>
+          <div class="stat-item">
+            <div class="stat-label">Day Low</div>
+            <div id="stat-low" class="stat-value">-</div>
+          </div>
+          <div class="stat-item">
+            <div class="stat-label">Market Cap</div>
+            <div id="stat-market-cap" class="stat-value">-</div>
+          </div>
+          <div class="stat-item">
+            <div class="stat-label">Volume</div>
+            <div id="stat-volume" class="stat-value">-</div>
+          </div>
+          <div class="stat-item">
+            <div class="stat-label">Avg. Volume</div>
+            <div id="stat-avg-volume" class="stat-value">-</div>
+          </div>
+          <div class="stat-item">
+            <div class="stat-label">P/E Ratio</div>
+            <div id="stat-pe" class="stat-value">-</div>
+          </div>
+          <div class="stat-item">
+            <div class="stat-label">Div. Yield</div>
+            <div id="stat-div" class="stat-value">-</div>
+          </div>
+          <div class="stat-item">
+            <div class="stat-label">52-Wk High</div>
+            <div id="stat-52-high" class="stat-value">-</div>
+          </div>
+          <div class="stat-item">
+            <div class="stat-label">52-Wk Low</div>
+            <div id="stat-52-low" class="stat-value">-</div>
+          </div>
+          <div class="stat-item">
+            <div class="stat-label">EPS</div>
+            <div id="stat-eps" class="stat-value">-</div>
+          </div>
+          <div class="stat-item">
+            <div class="stat-label">Beta</div>
+            <div id="stat-beta" class="stat-value">-</div>
+          </div>
+        </div>
+      </section>
+
+      <!-- Similar / Related stocks -->
+      <section class="dashboard-card col-span-3 related-card">
+        <div class="card-header">
+          <h3>People Also Search For</h3>
+        </div>
+        <div id="related-stocks-list" class="related-grid">
+          <!-- Populated by Javascript -->
+        </div>
+      </section>
+
+      <!-- Financial News Section -->
+      <section class="dashboard-card col-span-3 news-card">
+        <div class="card-header">
+          <h3>Market & Company News</h3>
+        </div>
+        <div id="news-list" class="news-grid-container">
+          <!-- Populated by Javascript -->
+        </div>
+      </section>
+
+    </main>
+
+    <!-- API Documentation & Playground -->
+    <section class="api-playground-section">
+      <div class="dashboard-card api-playground-card">
+        <div class="card-header">
+          <div class="api-title">
+            <span class="terminal-icon">💻</span>
+            <h3>Interactive API Explorer</h3>
+          </div>
+          <div class="playground-tabs">
+            <button class="tab-btn active" data-tab="tab-stock">Stock Details</button>
+            <button class="tab-btn" data-tab="tab-historical">Historical Prices</button>
+            <button class="tab-btn" data-tab="tab-news">Latest News</button>
+          </div>
+        </div>
+        
+        <div class="playground-body">
+          <div class="api-url-bar">
+            <span class="method-badge">GET</span>
+            <input type="text" id="api-endpoint-url" readonly value="/api/stock/GOOG:NASDAQ">
+            <button id="btn-copy-url" class="btn-secondary">Copy</button>
+            <button id="btn-test-api" class="btn-primary-mini">Send Request</button>
+          </div>
+          
+          <div class="response-viewer">
+            <div class="viewer-header">
+              <span>Response Body (JSON)</span>
+              <span id="response-status" class="response-status">200 OK</span>
+            </div>
+            <pre><code id="api-response-code">{
+  "status": "Click 'Send Request' to test live API values"
+}</code></pre>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Footer -->
+    <footer class="main-footer">
+      <p>Scraped ethically from public Google Finance listings. Respects crawler politeness. Built in 2026.</p>
+    </footer>
+
+  </div>
+
+  <!-- App Client Logic Script -->
+  <script src="app.js"></script>
+</body>
+</html>
